@@ -1,47 +1,111 @@
-# Diamond Price Prediction Project
+# Diamond Price Prediction | End-to-End Regression
 
-## 1. Situation:
-- The dataset consists of information about various diamonds, aiming to predict the price of each diamond through regression analysis.
-- It includes 10 independent variables: carat, cut, color, clarity, depth, table, and dimensions (x, y, z), along with a unique identifier (id).
-- The target variable is the price of the diamond.
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white) ![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?logo=scikitlearn&logoColor=white) ![Flask](https://img.shields.io/badge/Flask-000000?logo=flask&logoColor=white)
 
-## 3. Task:
-- As a data scientist, the role was to develop a predictive model accurately estimating diamond prices based on their characteristics.
-- Tasks involved exploring and understanding the dataset, handling missing or inconsistent data, and preprocessing features for model training.
-- Regression analysis using machine learning algorithms was implemented for predicting diamond prices.
+A modular machine learning project that estimates diamond prices from physical characteristics and quality grades. The repository contains data ingestion, feature preprocessing, regression model comparison, serialized artifacts and a Flask inference interface.
 
-## 5. Action:
-- **Data Exploration and Preprocessing:**
-  - Conducted exploratory data analysis (EDA) to gain insights into variable distribution and relationships.
-  - Appropriately handled missing data and outliers to ensure dataset quality.
-  - Encoded categorical variables like cut, color, and clarity for model compatibility.
-- **Feature Engineering:**
-  - Derived relevant features from dimensions (x, y, z), e.g., calculating volume or density.
-  - Utilized domain knowledge to enhance the dataset with additional features influencing diamond prices.
-- **Model Development:**
-  - Split the dataset into training and testing sets for evaluating model performance.
-  - Applied regression algorithms (e.g., linear regression, random forest, gradient boosting) for model training.
-  - Tuned hyperparameters to optimize model accuracy and generalization.
-- **Evaluation and Validation:**
-  - Assessed model performance using metrics like mean squared error or R-squared.
-  - Validated the model on the testing set to ensure generalization to unseen data.
+## Architecture
 
-## 6. Result:
-- Developed a predictive model accurately estimating diamond prices based on given features.
-- Quantified the model's performance, indicating its predictive capabilities and reliability.
-- The model can be deployed for real-world applications, providing a valuable tool for estimating diamond prices in various scenarios.
+```mermaid
+flowchart LR
+    A[Gemstone CSV] --> B[70/30 train-test split]
+    B --> C[ColumnTransformer]
+    C --> D[Regression models]
+    D --> E[Model and preprocessor artifacts]
+    E --> F[Flask inference]
+```
 
-This project required not only technical skills in data preprocessing and machine learning but also a deep understanding of the diamond industry to effectively enhance the dataset and create a robust predictive model for diamond pricing.
+## Dataset and features
 
-**Dataset Source Link:** [Kaggle - Diamond Price Prediction Dataset](https://www.kaggle.com/competitions/playground-series-s3e8/data?select=train.csv)
+The original project references the [Kaggle Playground Series S3E8 dataset](https://www.kaggle.com/competitions/playground-series-s3e8/data?select=train.csv). Verify dataset provenance and competition terms before reuse or redistribution.
 
-**Built With:**
-- Pandas
-- Numpy
-- Scikit-learn
-- Flask
-- DVC
-- MLFlow
-- Seaborn
-- Matplotlib
+| Type | Columns |
+| --- | --- |
+| Numerical | carat, depth, table, x, y, z |
+| Ordinal categorical | cut, color, clarity |
+| Target | price |
+| Excluded identifier | id |
 
+## Model pipeline
+
+- **Ingestion:** pandas CSV reader, 70/30 split with random seed 42.
+- **Numerical preprocessing:** median imputation and standard scaling.
+- **Categorical preprocessing:** most-frequent imputation, explicit ordinal category ordering and standard scaling.
+- **Training:** Linear Regression, Lasso, Ridge, ElasticNet and Decision Tree.
+- **Evaluation:** R² on the current test split.
+- **Inference:** serialized preprocessing and model artifacts loaded by a Flask application.
+
+Preprocessing is fitted on the training set and applied to test data without refitting.
+
+## Repository structure
+
+```text
+Diamond-price/
+  application.py
+  requirements.txt
+  setup.py
+  src/
+    components/       # Ingestion, transformation, model training
+    pipelines/        # Training and prediction entry points
+    utils.py          # Serialization and model evaluation
+    logger.py
+    exception.py
+  notebooks/          # Exploratory analysis and data
+  templates/          # Flask interface
+  artifacts/          # Generated model and preprocessing files
+```
+
+The repository also currently contains historical build outputs and logs.
+
+## Getting started
+
+Run from the repository root. Use a clean environment and review dependency compatibility before installing; the existing requirements include an older MLflow version.
+
+```bash
+git clone https://github.com/lavkushy145/Diamond-price.git
+cd Diamond-price
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+On Windows activate with `.venv\Scripts\activate`.
+
+### Train
+
+Ensure the expected input exists at `notebooks/data/gemstone.csv` with the schema above, including the excluded id field.
+
+```bash
+python -m src.pipelines.training_pipeline
+```
+
+### Run the local demonstration
+
+After training, verify that `artifacts/model.pkl` and `artifacts/preprocessor.pkl` exist and are trusted.
+
+```bash
+flask --app application run
+```
+
+Open http://127.0.0.1:5000. The application provides a form at `/predict`. Do not expose the development server publicly. Only deserialize trusted pickle files, or retrain locally.
+
+## Evaluation integrity and limitations
+
+- The current trainer selects the highest-scoring model using test-set R². This makes that split a model-selection set rather than an independent final test set.
+- Use cross-validation on training data for model selection and reserve a final untouched test set. Report MAE, RMSE and R² after rerunning the revised protocol.
+- Unknown categories and invalid numerical inputs need explicit handling.
+- DVC and MLflow appear in the requirements, but an active tracking or versioning workflow has not been verified.
+- No newly reproduced performance numbers or production readiness claims are made.
+
+## Engineering roadmap
+
+- [ ] Add cross-validated model selection and independent final evaluation.
+- [ ] Establish a mean/median baseline and save reproducible metrics.
+- [ ] Pin tested dependency versions.
+- [ ] Validate inference inputs and unknown categories.
+- [ ] Add unit tests, integration tests and GitHub Actions.
+- [ ] Separate generated files from source control while preserving required data and artifacts.
+
+## Intended use
+
+Educational regression and ML engineering demonstration, not a certified diamond appraisal system.
