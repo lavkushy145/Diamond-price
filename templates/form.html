@@ -1,156 +1,34 @@
-<html>
-
+<!doctype html>
+<html lang="en">
 <head>
-    <title>Diamond Price Prediction System</title>
-</head>
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diamond Price Analytics</title>
 <style>
-    body{
-        background-color: black;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        color: white;
-        font-family: 'Times New Roman', Times, serif;
-        font-weight: 800;
-        font-size: 26px;
-        margin-top: -10px;
-    }
-
-    form{
-        background-color: white;
-        justify-content: center;
-        align-items: center;
-        width: 30vw;
-        border-radius: 15px;
-        border: 5px solid red;
-        color: black;
-        font-family: 'Times New Roman', Times, serif;
-        font-size: 16px;
-        padding: 5px 20px;
-    }
-
-    .form-group{
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        padding: 5px 20px;
-    }
-
-    .form-group input[type='text']{
-        border: none;
-        outline: none;
-        border-bottom: 1px solid red;
-        width: 20vw;
-        text-align: center;
-        font-family: 'Courier New', Courier, monospace;
-    }
-
-    .form-group select{
-        width: 20vw;
-        border: none;
-        border-radius: 15px;
-        background-color: rgba(255, 0, 0, 0.26);
-        text-align: center;
-        font-family: 'Courier New', Courier, monospace;
-        outline: none;
-    }
-
-    input[type='submit']{
-        padding: 5px 10px;
-        background-color: black;
-        color: white;
-        font-size: 20px;
-        font-weight: 800;
-        font-family: 'Times New Roman', Times, serif;
-        text-align: center;
-        border-radius: 15px;
-        margin-left: 12vw;
-    }
-
-    input[type='submit']:hover{
-        cursor: pointer;
-    }
+body{font:16px system-ui,sans-serif;background:#f4f7fb;color:#172238;margin:0}
+main{max-width:760px;margin:40px auto;padding:24px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;background:white;border:1px solid #d7e1ef;padding:24px;border-radius:12px}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+input,select,button{font:inherit;padding:10px;border:1px solid #aab9cc;border-radius:6px;background:white}
+button{grid-column:1/-1;background:#164ca0;color:white;cursor:pointer}
+.result{background:#e8f0fb;padding:18px;border-radius:8px}
+.error{color:#9d2323}
+small{color:#52647c}
 </style>
-
-<body>
-    <p>Diamond Price Prediction System</p>
-    <form action="{{url_for('predict_datapoint')}}" method="POST">
-        <div class="form-group">
-            <label for="carat">Carat:</label>
-            <input type="text" id="carat" name="carat" placeholder="Enter carat value">
-        </div>
-
-        <div class="form-group">
-            <label for="depth">Depth:</label>
-            <input type="text" id="depth" name="depth" placeholder="Enter depth value">
-        </div>
-
-        <div class="form-group">
-            <label for="table">Table:</label>
-            <input type="text" id="table" name="table" placeholder="Enter table value">
-        </div>
-
-        <div class="form-group">
-            <label for="x">x:</label>
-            <input type="text" id="x" name="x" placeholder="Enter x value">
-        </div>
-
-        <div class="form-group">
-            <label for="y">y:</label>
-            <input type="text" id="y" name="y" placeholder="Enter y value">
-        </div>
-
-        <div class="form-group">
-            <label for="z">z:</label>
-            <input type="text" id="z" name="z" placeholder="Enter z value">
-        </div>
-
-        <div class="form-group">
-            <label for="cut">Cut:</label>
-            <select id="cut" name="cut">
-                <option value="Fair">Fair</option>
-                <option value="Good">Good</option>
-                <option value="Very Good">Very Good</option>
-                <option value="Premium">Premium</option>
-                <option value="Ideal">Ideal</option>
-            </select>
-        </div>
-
-        <div class="form-group">
-            <label for="color">Color:</label>
-            <select id="color" name="color">
-                <option value="D">D</option>
-                <option value="E">E</option>
-                <option value="F">F</option>
-                <option value="G">G</option>
-                <option value="H">H</option>
-                <option value="I">I</option>
-                <option value="J">J</option>
-            </select>
-        </div>
-
-        <div class="form-group">
-            <label for="clarity">Clarity:</label>
-            <select id="clarity" name="clarity">
-                <option value="I1">I1</option>
-                <option value="SI2">SI2</option>
-                <option value="SI1">SI1</option>
-                <option value="VS2">VS2</option>
-                <option value="VS1">VS1</option>
-                <option value="VVS2">VVS2</option>
-                <option value="VVS1">VVS1</option>
-                <option value="IF">IF</option>
-            </select>
-        </div>
-
-        <div style="clear:both;"></div>
-        <input type="submit" value="Submit">
-    </form>
-
-    {{final_result}}
-</body>
-
-</html>
+</head>
+<body><main>
+<h1>Diamond Price Analytics</h1>
+<p>Machine learning regression demonstration</p>
+<form action="{{ url_for('predict_datapoint') }}" method="post">
+{% for name in numeric %}
+<label>{{ name | title }}<input name="{{ name }}" type="number" step="any" min="0" required></label>
+{% endfor %}
+{% for name, options in categories.items() %}
+<label>{{ name | title }}<select name="{{ name }}">{% for option in options %}<option>{{ option }}</option>{% endfor %}</select></label>
+{% endfor %}
+<button type="submit">Estimate price</button>
+</form>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if final_result is defined %}<p class="result" role="status">Estimated price: <strong>{{ final_result }}</strong> (dataset units)</p>{% endif %}
+<p><small>Educational estimate, not a professional valuation. Inputs must be positive and use the training dataset's measurement units.</small></p>
+</main></body></html>
