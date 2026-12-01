@@ -1,0 +1,12 @@
+.git
+.venv
+venv
+artifacts
+ml_runs
+notebooks
+build
+dist
+logs
+**/__pycache__
+*.egg-info
+tests
