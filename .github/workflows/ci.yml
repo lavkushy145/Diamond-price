@@ -1,0 +1,54 @@
+name: Diamond ML quality checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m compileall -q src application.py tests
+      - run: python -m pytest -q
+      - name: Train a sampled run on repository data
+        run: python -m src.pipelines.training_pipeline --max-rows 3000 --output ml_runs/ci
+      - name: Verify real-data artifact and API
+        run: |
+          python - <<'PY'
+          from application import create_app
+          app = create_app("ml_runs/ci/model.joblib")
+          client = app.test_client()
+          result = client.post("/predict", json={"carat": 0.8, "depth": 61, "table": 57, "x": 5.9, "y": 5.9, "z": 3.6, "cut": "Ideal", "color": "G", "clarity": "VS1"})
+          assert result.status_code == 200, result.get_json()
+          print(result.get_json())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sampled-run-metadata
+          path: |
+            ml_runs/ci/metrics.json
+            ml_runs/ci/manifest.json
+      - name: Build container
+        run: docker build -t diamond-ml:ci .
